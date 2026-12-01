@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ترسيم سينغ برتم سينغ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Tajawal', Arial, sans-serif;
+            background-color: #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px 15px;
+        }
+
+        /* شريط أزرار التحكم (يختفي عند الطباعة) */
+        .toolbar {
+            width: 794px;
+            max-width: 100%;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+            direction: rtl;
+        }
+
+        .btn {
+            font-family: 'Tajawal', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 9px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-outline {
+            background-color: #ffffff;
+            color: #962b3e;
+            border: 1.5px solid #962b3e;
+        }
+
+        .btn-outline:hover {
+            background-color: #fdf5f6;
+        }
+
+        .btn-primary {
+            background-color: #962b3e;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: #7e2232;
+        }
+
+        .badge-count {
+            background-color: #962b3e;
+            color: #ffffff;
+            font-size: 12px;
+            padding: 1px 7px;
+            border-radius: 12px;
+            margin-right: 2px;
+        }
+
+        /* النوافذ المنبثقة (تعبئة البيانات + الأرشيف) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.52);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            direction: rtl;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid #e5e7eb;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        .modal-header h2 {
+            color: #962b3e;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 26px;
+            color: #6b7280;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .form-section-title {
+            color: #962b3e;
+            font-size: 15.5px;
+            font-weight: 700;
+            margin: 14px 0 10px;
+            background: #fdf5f6;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .form-group input {
+            font-family: 'Tajawal', sans-serif;
+            padding: 8px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #111827;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #962b3e;
+        }
+
+        .modal-actions {
+            margin-top: 22px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 15px;
+        }
+
+        /* تنسيقات قائمة الأرشيف */
+        .archive-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .archive-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background-color: #f9fafb;
+            transition: background 0.15s;
+        }
+
+        .archive-item:hover {
+            background-color: #fdf5f6;
+            border-color: #e5c3c9;
+        }
+
+        .archive-info h4 {
+            color: #111827;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .archive-info p {
+            color: #6b7280;
+            font-size: 12.5px;
+        }
+
+        .archive-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            font-family: 'Tajawal', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-load {
+            background-color: #962b3e;
+            color: #ffffff;
+        }
+
+        .btn-load:hover {
+            background-color: #7e2232;
+        }
+
+        .btn-del {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .btn-del:hover {
+            background-color: #fecaca;
+        }
+
+        .empty-archive {
+            text-align: center;
+            padding: 35px 15px;
+            color: #6b7280;
+            font-size: 15px;
+        }
+
+        /* إشعار حفظ سريع */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #1f2937;
+            color: #ffffff;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        /* صفحة الوثيقة بمقاس A4 بالضبط */
+        .a4-page {
+            width: 794px;
+            height: 1122px;
+            background-color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* خلفية النقش الهندسي المخففة */
+        .geometric-bg {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 620px;
+            background-image: 
+                linear-gradient(45deg, #f8f9fa 25%, transparent 25%), 
+                linear-gradient(-45deg, #f8f9fa 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #f8f9fa 75%), 
+                linear-gradient(-45deg, transparent 75%, #f8f9fa 75%);
+            background-size: 46px 46px;
+            background-position: 0 0, 0 23px, 23px -23px, -23px 0px;
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* الترويسة العلوية المائلة */
+        .top-header {
+            position: relative;
+            width: 100%;
+            height: 138px;
+            z-index: 2;
+        }
+
+        .top-header svg.banner-shape {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* شعارات TGA ونقل */
+        .header-logos {
+            position: absolute;
+            top: 24px;
+            right: 45px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            color: #ffffff;
+        }
+
+        .naql-brand {
+            text-align: right;
+            line-height: 1.05;
+        }
+
+        .naql-brand .ar {
+            font-size: 24px;
+            font-weight: 800;
+            display: block;
+            letter-spacing: -0.5px;
+        }
+
+        .naql-brand .en {
+            font-size: 14.5px;
+            font-weight: 700;
+            display: block;
+            letter-spacing: 0.5px;
+        }
+
+        .divider-line {
+            width: 1px;
+            height: 36px;
+            background-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .tga-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tga-text {
+            text-align: right;
+            line-height: 1.15;
+        }
+
+        .tga-text .tga-title {
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            display: block;
+        }
+
+        .tga-text .tga-sub-ar {
+            font-size: 8.5px;
+            font-weight: 500;
+            display: block;
+        }
+
+        .tga-text .tga-sub-en {
+            font-size: 7.5px;
+            font-weight: 400;
+            display: block;
+            opacity: 0.92;
+        }
+
+        /* منطقة العنوان ورمز الاستجابة السريعة QR */
+        .title-row {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: flex-start;
+            padding: 0 58px;
+            margin-top: -18px;
+            margin-bottom: 46px;
+        }
+
+        .qr-container {
+            width: 96px;
+            height: 96px;
+            background: #ffffff;
+            padding: 2px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .qr-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .title-center {
+            flex: 1;
+            text-align: center;
+            padding-top: 24px;
+            padding-right: 96px;
+        }
+
+        .title-center h1 {
+            color: #962b3e;
+            font-size: 25px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .title-center .card-sub-num {
+            color: #6b7280;
+            font-size: 13.5px;
+            font-weight: 600;
+            direction: rtl;
+        }
+
+        /* الحاوية الرئيسية للأقسام */
+        .main-sections {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+        }
+
+        .info-section {
+            margin-bottom: 40px;
+        }
+
+        .section-titles {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 58px 10px 58px;
+        }
+
+        .section-titles .en {
+            color: #962b3e;
+            font-size: 16.5px;
+            font-weight: 700;
+        }
+
+        .section-titles .ar {
+            color: #962b3e;
+            font-size: 18px;
+            font-weight: 700;
+            direction: rtl;
+        }
+
+        .gray-band {
+            width: 100%;
+            background-color: rgba(248, 249, 250, 0.72);
+            border-top: 1px solid #f1f3f5;
+            border-bottom: 1px solid #f1f3f5;
+            padding: 18px 58px;
+            display: flex;
+            justify-content: space-between;
+            gap: 35px;
+        }
+
+        .col-left {
+            width: 48%;
+            direction: ltr;
+        }
+
+        .col-right {
+            width: 48%;
+            direction: rtl;
+        }
+
+        .field-row {
+            display: flex;
+            align-items: center;
+            padding: 5.5px 0;
+            font-size: 13px;
+        }
+
+        .field-label {
+            color: #9ca3af;
+            font-weight: 500;
+            width: 44%;
+            flex-shrink: 0;
+        }
+
+        .field-val {
+            color: #374151;
+            font-weight: 700;
+            width: 56%;
+        }
+
+        .col-left .field-val {
+            text-align: left;
+        }
+
+        .col-right .field-val {
+            text-align: left;
+        }
+
+        .col-right .field-val.ar-align {
+            text-align: right;
+        }
+
+        /* التذييل السفلي الثابت أسفل الصفحة */
+        .page-footer {
+            position: relative;
+            z-index: 2;
+            padding: 16px 58px 34px 58px;
+            border-top: 1px solid #eceef1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #4b5563;
+            font-weight: 600;
+        }
+
+        .page-footer .ar-note {
+            direction: rtl;
+        }
+
+        /* إعدادات الطباعة لصفحة واحدة A4 بدون أي انقسام */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+            html, body {
+                width: 210mm;
+                height: 297mm;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                overflow: hidden !important;
+            }
+            .toolbar, .modal-overlay, #qrFileInput, .toast {
+                display: none !important;
+            }
+            .a4-page {
+                width: 210mm !important;
+                height: 296.5mm !important;
+                max-height: 296.5mm !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                page-break-after: avoid !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="toastMsg" class="toast"></div>
+<input type="file" id="qrFileInput" accept="image/*" style="display: none;" onchange="handleQrUpload(event)">
+
+<!-- أزرار التحكم -->
+<div class="toolbar">
+    <button class="btn btn-outline" onclick="openModal('dataModal')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </svg>
+        تعبئة البيانات
+    </button>
+
+    <button class="btn btn-outline" onclick="document.getElementById('qrFileInput').click()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+        رفع باركود (QR)
+    </button>
+
+    <button class="btn btn-outline" onclick="saveCurrentToArchive()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+        </svg>
+        حفظ في الأرشيف
+    </button>
+
+    <button class="btn btn-outline" onclick="openArchiveModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+            <rect x="1" y="3" width="22" height="5"></rect>
+            <line x1="10" y1="12" x2="14" y2="12"></line>
+        </svg>
+        الأرشيف
+        <span class="badge-count" id="archiveCount">0</span>
+    </button>
+
+    <button class="btn btn-primary" onclick="printWithDriverName()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        طباعة / حفظ PDF
+    </button>
+</div>
+
+<!-- نافذة تعبئة البيانات -->
+<div class="modal-overlay" id="dataModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>تعبئة بيانات بطاقة السائق</h2>
+            <button class="close-btn" onclick="closeModal('dataModal')">&times;</button>
+        </div>
+
+        <div class="form-section-title">بيانات بطاقة السائق (Driver Card Info)</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>رقم بطاقة السائق (Driver Card Number):</label>
+                <input type="text" id="in_card_num" value="11.00266224">
+            </div>
+            <div class="form-group">
+                <label>رقم هوية السائق (Driver ID):</label>
+                <input type="text" id="in_driver_id" value="2441905847">
+            </div>
+            <div class="form-group">
+                <label>اسم السائق (عربي - يُستخدم كاسم لملف PDF):</label>
+                <input type="text" id="in_driver_name_ar" value="ترسيم سينغ برتم سينغ">
+            </div>
+            <div class="form-group">
+                <label>اسم السائق (إنجليزي / مطابق):</label>
+                <input type="text" id="in_driver_name_en" value="ترسيم سينغ برتم سينغ">
+            </div>
+            <div class="form-group">
+                <label>تاريخ الإصدار (Issue Date):</label>
+                <input type="text" id="in_card_issue" value="1445-10-05">
+            </div>
+            <div class="form-group">
+                <label>تاريخ الانتهاء (Expiration Date):</label>
+                <input type="text" id="in_card_exp" value="1446-05-17">
+            </div>
+            <div class="form-group">
+                <label>تصنيف البطاقة (عربي):</label>
+                <input type="text" id="in_cat_ar" value="سنوية">
+            </div>
+            <div class="form-group">
+                <label>تصنيف البطاقة (إنجليزي):</label>
+                <input type="text" id="in_cat_en" value="Yearly">
+            </div>
+        </div>
+
+        <div class="form-section-title">بيانات المنشأة والترخيص (License and Company Info)</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>رقم الترخيص (License Number):</label>
+                <input type="text" id="in_lic_num" value="11/00015335">
+            </div>
+            <div class="form-group">
+                <label>رقم هوية المنشأة (MOI Number):</label>
+                <input type="text" id="in_moi_num" value="7017536058">
+            </div>
+            <div class="form-group">
+                <label>مدينة الترخيص (عربي):</label>
+                <input type="text" id="in_city_ar" value="جازان">
+            </div>
+            <div class="form-group">
+                <label>مدينة الترخيص (إنجليزي):</label>
+                <input type="text" id="in_city_en" value="Jazan">
+            </div>
+            <div class="form-group">
+                <label>تاريخ إصدار الترخيص (Issue Date):</label>
+                <input type="text" id="in_lic_issue" value="1443-05-17">
+            </div>
+            <div class="form-group">
+                <label>تاريخ انتهاء الترخيص (Expiry Date):</label>
+                <input type="text" id="in_lic_exp" value="1446-05-17">
+            </div>
+            <div class="form-group">
+                <label>نوع النشاط (عربي):</label>
+                <input type="text" id="in_act_ar" value="نقل البضائع على الطرق البرية">
+            </div>
+            <div class="form-group">
+                <label>نوع النشاط (إنجليزي):</label>
+                <input type="text" id="in_act_en" value="Road Freight Transport">
+            </div>
+            <div class="form-group">
+                <label>اسم المنشأة (عربي):</label>
+                <input type="text" id="in_comp_ar" value="شركة المنجوف للمقاولات الصيانة">
+            </div>
+            <div class="form-group">
+                <label>اسم المنشأة (إنجليزي):</label>
+                <input type="text" id="in_comp_en" value="NAGL">
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal('dataModal')">إلغاء</button>
+            <button class="btn btn-outline" onclick="applyAndArchive()">تحديث وحفظ في الأرشيف</button>
+            <button class="btn btn-primary" onclick="applyData()">تحديث البطاقة فقط</button>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة الأرشيف -->
+<div class="modal-overlay" id="archiveModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>أرشيف بطاقات السائقين المحفوظة</h2>
+            <button class="close-btn" onclick="closeModal('archiveModal')">&times;</button>
+        </div>
+
+        <div id="archiveListContainer" class="archive-list"></div>
+
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal('archiveModal')">إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<!-- وثيقة البطاقة -->
+<div class="a4-page">
+    <div class="geometric-bg"></div>
+
+    <div>
+        <div class="top-header">
+            <svg class="banner-shape" viewBox="0 0 794 138" preserveAspectRatio="none">
+                <polygon points="150,0 794,0 794,138" fill="#962b3e" />
+            </svg>
+
+            <div class="header-logos">
+                <div class="naql-brand">
+                    <span class="ar">نـقـل</span>
+                    <span class="en">Naql</span>
+                </div>
+                <div class="divider-line"></div>
+                <div class="tga-brand">
+                    <div class="tga-text">
+                        <span class="tga-title">TGA</span>
+                        <span class="tga-sub-ar">الهيئة العامة للنقل</span>
+                        <span class="tga-sub-en">Transport General Authority</span>
+                    </div>
+                    <svg width="34" height="32" viewBox="0 0 36 34" fill="none">
+                        <path d="M4 6 L32 6 L26 13 L4 13 Z" fill="#ffffff"/>
+                        <path d="M9 16 L32 16 L26 23 L9 23 Z" fill="#ffffff" opacity="0.8"/>
+                        <path d="M14 26 L32 26 L28 31 L14 31 Z" fill="#ffffff" opacity="0.6"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="title-row">
+            <div class="qr-container" id="qrContainer">
+                <svg id="defaultQrSvg" width="100%" height="100%" viewBox="0 0 33 33" fill="#111827">
+                    <path d="M1 1h7v7H1V1zm1 1v5h5V2H2zm1 1h3v3H3V3zm22-2h7v7h-7V1zm1 1v5h5V2h-5zm1 1h3v3h-3V3zM1 25h7v7H1v-7zm1 1v5h5v-5H2zm1 1h3v3H3v-3zm8-26h2v2h-2V1zm3 1h2v3h-2V2zm3-1h2v2h-2V1zm3 1h2v2h-2V2zm-9 3h3v2h-3V5zm5 1h2v2h-2V6zm3-1h2v3h-2V5zM1 10h2v2H1v-2zm3 1h3v2H4v-2zm4-1h2v3H8v-3zm3 0h2v2h-2v-2zm3 1h2v3h-2v-3zm3-1h3v2h-3v-2zm4 1h2v2h-2v-2zm3-1h2v3h-2v-3zm3 0h5v2h-5v-2zM2 14h2v3H2v-3zm3 1h2v2H5v-2zm3-1h3v2H8v-2zm4 1h2v3h-2v-3zm3-1h2v2h-2v-2zm3 1h3v2h-3v-2zm4-1h2v3h-2v-3zm3 1h2v2h-2v-2zm3-1h4v3h-4v-3zM1 18h3v2H1v-2zm4 1h2v2H5v-2zm3-1h2v3H8v-3zm3 0h3v2h-3v-2zm4 1h2v2h-2v-2zm3-1h2v3h-2v-3zm3 1h3v2h-3v-2zm4-1h2v2h-2v-2zm3 1h4v2h-4v-2zM1 22h4v2H1v-2zm5 0h2v2H6v-2zm4-1h2v3h-2v-3zm3 1h2v2h-2v-2zm3-1h3v2h-3v-2zm4 1h2v3h-2v-3zm3-1h2v2h-2v-2zm3 1h2v2h-2v-2zm3-1h3v3h-3v-3zM10 25h2v2h-2v-2zm3 1h2v3h-2v-3zm3-1h3v2h-3v-2zm4 1h2v2h-2v-2zm3-1h2v3h-2v-3zm3 1h2v2h-2v-2zm3-1h3v2h-3v-2zM10 29h3v3h-3v-3zm4 1h2v2h-2v-2zm3-1h2v3h-2v-3zm3 1h3v2h-3v-2zm4-1h2v3h-2v-3zm3 1h2v2h-2v-2zm3-1h2v3h-2v-3z"/>
+                </svg>
+                <img id="uploadedQrImg" src="" alt="QR Code" style="display: none;">
+            </div>
+
+            <div class="title-center">
+                <h1>بطاقة سائق - Driver Card</h1>
+                <div class="card-sub-num">بطاقة رقم <span id="out_title_card_num">11.00266224</span></div>
+            </div>
+        </div>
+
+        <div class="main-sections">
+            <!-- القسم الأول -->
+            <div class="info-section">
+                <div class="section-titles">
+                    <span class="en">Driver Card Info</span>
+                    <span class="ar">بيانات بطاقة السائق</span>
+                </div>
+
+                <div class="gray-band">
+                    <div class="col-left">
+                        <div class="field-row">
+                            <span class="field-label">Driver Card Number:</span>
+                            <span class="field-val" id="out_en_card_num">11.00266224</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">Driver Name:</span>
+                            <span class="field-val" id="out_en_driver_name">ترسيم سينغ برتم سينغ</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">Driver Id:</span>
+                            <span class="field-val" id="out_en_driver_id">2441905847</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">Issue Date:</span>
+                            <span class="field-val" id="out_en_card_issue">1445-10-05</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">Expiration Date:</span>
+                            <span class="field-val" id="out_en_card_exp">1446-05-17</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">Card Category:</span>
+                            <span class="field-val" id="out_en_cat">Yearly</span>
+                        </div>
+                    </div>
+
+                    <div class="col-right">
+                        <div class="field-row">
+                            <span class="field-label">رقم بطاقة السائق:</span>
+                            <span class="field-val" id="out_ar_card_num">11.00266224</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">اسم السائق:</span>
+                            <span class="field-val ar-align" id="out_ar_driver_name">ترسيم سينغ برتم سينغ</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">رقم هوية السائق:</span>
+                            <span class="field-val" id="out_ar_driver_id">2441905847</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">تاريخ الاصدار:</span>
+                            <span class="field-val" id="out_ar_card_issue">1445-10-05</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">تاريخ الانتهاء:</span>
+                            <span class="field-val" id="out_ar_card_exp">1446-05-17</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">تصنيف البطاقة:</span>
+                            <span class="field-val ar-align" id="out_ar_cat">سنوية</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- القسم الثاني -->
+            <div class="info-section">
+                <div class="section-titles">
+                    <span class="en">License and Company Info</span>
+                    <span class="ar">بيانات المنشأة و الترخيص</span>
+                </div>
+
+                <div class="gray-band">
+                    <div class="col-left">
+                        <div class="field-row">
+                            <span class="field-label">License Number:</span>
+                            <span class="field-val" id="out_en_lic_num">11/00015335</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">License City:</span>
+                            <span class="field-val" id="out_en_city">Jazan</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">Issue Date:</span>
+                            <span class="field-val" id="out_en_lic_issue">1443-05-17</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">Expiry Date:</span>
+                            <span class="field-val" id="out_en_lic_exp">1446-05-17</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">Activity Type:</span>
+                            <span class="field-val" id="out_en_act">Road Freight Transport</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">MOI Number:</span>
+                            <span class="field-val" id="out_en_moi">7017536058</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">Name:</span>
+                            <span class="field-val" id="out_en_comp">NAGL</span>
+                        </div>
+                    </div>
+
+                    <div class="col-right">
+                        <div class="field-row">
+                            <span class="field-label">رقم الترخيص:</span>
+                            <span class="field-val" id="out_ar_lic_num">11/00015335</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">مدينة الترخيص:</span>
+                            <span class="field-val ar-align" id="out_ar_city">جازان</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">تاريخ الاصدار:</span>
+                            <span class="field-val" id="out_ar_lic_issue">1443-05-17</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">تاريخ الانتهاء:</span>
+                            <span class="field-val" id="out_ar_lic_exp">1446-05-17</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">نوع النشاط:</span>
+                            <span class="field-val ar-align" id="out_ar_act">نقل البضائع على الطرق البرية</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">رقم هوية المنشأة:</span>
+                            <span class="field-val" id="out_ar_moi">7017536058</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-label">اسم المنشأة:</span>
+                            <span class="field-val ar-align" id="out_ar_comp">شركة المنجوف للمقاولات الصيانة</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-footer">
+        <span>* Kindly show this card to the authorized inspector if needed.</span>
+        <span class="ar-note">* يجب إبراز هذه البطاقة للمخولين بصلاحية التفتيش عند طلبها.</span>
+    </div>
+</div>
+
+<script>
+    const ARCHIVE_STORAGE_KEY = 'naql_driver_cards_archive_v1';
+    let currentQrDataUrl = '';
+
+    function showToast(message) {
+        const toast = document.getElementById('toastMsg');
+        toast.textContent = message;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function openModal(id) {
+        document.getElementById(id).classList.add('active');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+    }
+
+    function updateDocumentTitle() {
+        const driverName = document.getElementById('out_ar_driver_name').textContent.trim();
+        document.title = driverName ? driverName : 'بطاقة سائق';
+    }
+
+    function handleQrUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            currentQrDataUrl = e.target.result;
+            setQrDisplay(currentQrDataUrl);
+            showToast('تم رفع الباركود بنجاح');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function setQrDisplay(dataUrl) {
+        const imgEl = document.getElementById('uploadedQrImg');
+        const svgEl = document.getElementById('defaultQrSvg');
+        if (dataUrl) {
+            imgEl.src = dataUrl;
+            imgEl.style.display = 'block';
+            svgEl.style.display = 'none';
+        } else {
+            imgEl.src = '';
+            imgEl.style.display = 'none';
+            svgEl.style.display = 'block';
+        }
+    }
+
+    function collectFormData() {
+        return {
+            cardNum: document.getElementById('in_card_num').value.trim(),
+            driverId: document.getElementById('in_driver_id').value.trim(),
+            driverNameAr: document.getElementById('in_driver_name_ar').value.trim(),
+            driverNameEn: document.getElementById('in_driver_name_en').value.trim(),
+            cardIssue: document.getElementById('in_card_issue').value.trim(),
+            cardExp: document.getElementById('in_card_exp').value.trim(),
+            catAr: document.getElementById('in_cat_ar').value.trim(),
+            catEn: document.getElementById('in_cat_en').value.trim(),
+            licNum: document.getElementById('in_lic_num').value.trim(),
+            moiNum: document.getElementById('in_moi_num').value.trim(),
+            cityAr: document.getElementById('in_city_ar').value.trim(),
+            cityEn: document.getElementById('in_city_en').value.trim(),
+            licIssue: document.getElementById('in_lic_issue').value.trim(),
+            licExp: document.getElementById('in_lic_exp').value.trim(),
+            actAr: document.getElementById('in_act_ar').value.trim(),
+            actEn: document.getElementById('in_act_en').value.trim(),
+            compAr: document.getElementById('in_comp_ar').value.trim(),
+            compEn: document.getElementById('in_comp_en').value.trim(),
+            qrDataUrl: currentQrDataUrl
+        };
+    }
+
+    function renderCardFromData(data) {
+        document.getElementById('out_title_card_num').textContent = data.cardNum;
+        document.getElementById('out_en_card_num').textContent = data.cardNum;
+        document.getElementById('out_ar_card_num').textContent = data.cardNum;
+
+        document.getElementById('out_ar_driver_name').textContent = data.driverNameAr;
+        document.getElementById('out_en_driver_name').textContent = data.driverNameEn;
+
+        document.getElementById('out_en_driver_id').textContent = data.driverId;
+        document.getElementById('out_ar_driver_id').textContent = data.driverId;
+
+        document.getElementById('out_en_card_issue').textContent = data.cardIssue;
+        document.getElementById('out_ar_card_issue').textContent = data.cardIssue;
+
+        document.getElementById('out_en_card_exp').textContent = data.cardExp;
+        document.getElementById('out_ar_card_exp').textContent = data.cardExp;
+
+        document.getElementById('out_ar_cat').textContent = data.catAr;
+        document.getElementById('out_en_cat').textContent = data.catEn;
+
+        document.getElementById('out_en_lic_num').textContent = data.licNum;
+        document.getElementById('out_ar_lic_num').textContent = data.licNum;
+
+        document.getElementById('out_ar_city').textContent = data.cityAr;
+        document.getElementById('out_en_city').textContent = data.cityEn;
+
+        document.getElementById('out_en_lic_issue').textContent = data.licIssue;
+        document.getElementById('out_ar_lic_issue').textContent = data.licIssue;
+
+        document.getElementById('out_en_lic_exp').textContent = data.licExp;
+        document.getElementById('out_ar_lic_exp').textContent = data.licExp;
+
+        document.getElementById('out_ar_act').textContent = data.actAr;
+        document.getElementById('out_en_act').textContent = data.actEn;
+
+        document.getElementById('out_en_moi').textContent = data.moiNum;
+        document.getElementById('out_ar_moi').textContent = data.moiNum;
+
+        document.getElementById('out_ar_comp').textContent = data.compAr;
+        document.getElementById('out_en_comp').textContent = data.compEn;
+
+        currentQrDataUrl = data.qrDataUrl || '';
+        setQrDisplay(currentQrDataUrl);
+        updateDocumentTitle();
+    }
+
+    function fillFormFromData(data) {
+        document.getElementById('in_card_num').value = data.cardNum || '';
+        document.getElementById('in_driver_id').value = data.driverId || '';
+        document.getElementById('in_driver_name_ar').value = data.driverNameAr || '';
+        document.getElementById('in_driver_name_en').value = data.driverNameEn || '';
+        document.getElementById('in_card_issue').value = data.cardIssue || '';
+        document.getElementById('in_card_exp').value = data.cardExp || '';
+        document.getElementById('in_cat_ar').value = data.catAr || '';
+        document.getElementById('in_cat_en').value = data.catEn || '';
+        document.getElementById('in_lic_num').value = data.licNum || '';
+        document.getElementById('in_moi_num').value = data.moiNum || '';
+        document.getElementById('in_city_ar').value = data.cityAr || '';
+        document.getElementById('in_city_en').value = data.cityEn || '';
+        document.getElementById('in_lic_issue').value = data.licIssue || '';
+        document.getElementById('in_lic_exp').value = data.licExp || '';
+        document.getElementById('in_act_ar').value = data.actAr || '';
+        document.getElementById('in_act_en').value = data.actEn || '';
+        document.getElementById('in_comp_ar').value = data.compAr || '';
+        document.getElementById('in_comp_en').value = data.compEn || '';
+    }
+
+    function applyData() {
+        const data = collectFormData();
+        renderCardFromData(data);
+        closeModal('dataModal');
+        showToast('تم تحديث بيانات البطاقة');
+    }
+
+    function applyAndArchive() {
+        const data = collectFormData();
+        renderCardFromData(data);
+        saveRecordToStorage(data);
+        closeModal('dataModal');
+    }
+
+    function getArchiveList() {
+        try {
+            const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
+            return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveRecordToStorage(data) {
+        const list = getArchiveList();
+        const record = {
+            id: Date.now(),
+            savedAt: new Date().toLocaleDateString('ar-SA'),
+            data: data
+        };
+        list.unshift(record);
+        try {
+            localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
+            updateArchiveBadge();
+            showToast('تم حفظ بطاقة "' + (data.driverNameAr || 'السائق') + '" في الأرشيف');
+        } catch (e) {
+            // في حال كان حجم صورة الباركود كبيراً جداً على التخزين المحلي
+            record.data.qrDataUrl = '';
+            localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
+            updateArchiveBadge();
+            showToast('تم حفظ البيانات في الأرشيف');
+        }
+    }
+
+    function saveCurrentToArchive() {
+        const data = collectFormData();
+        saveRecordToStorage(data);
+    }
+
+    function updateArchiveBadge() {
+        const list = getArchiveList();
+        document.getElementById('archiveCount').textContent = list.length;
+    }
+
+    function openArchiveModal() {
+        renderArchiveList();
+        openModal('archiveModal');
+    }
+
+    function renderArchiveList() {
+        const container = document.getElementById('archiveListContainer');
+        const list = getArchiveList();
+
+        if (list.length === 0) {
+            container.innerHTML = '<div class="empty-archive">لا توجد بطاقات محفوظة في الأرشيف حالياً.<br>اضغط على زر "حفظ في الأرشيف" لحفظ أي بطاقة.</div>';
+            return;
+        }
+
+        container.innerHTML = list.map((item, idx) => `
+            <div class="archive-item">
+                <div class="archive-info">
+                    <h4>${item.data.driverNameAr || 'بدون اسم'}</h4>
+                    <p>رقم البطاقة: <strong>${item.data.cardNum || '-'}</strong> | الهوية: <strong>${item.data.driverId || '-'}</strong> | تاريخ الحفظ: ${item.savedAt}</p>
+                </div>
+                <div class="archive-btns">
+                    <button class="btn-sm btn-load" onclick="loadFromArchive(${idx})">عرض وطباعة</button>
+                    <button class="btn-sm btn-del" onclick="deleteFromArchive(${idx})">حذف</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function loadFromArchive(index) {
+        const list = getArchiveList();
+        if (!list[index]) return;
+        const data = list[index].data;
+        fillFormFromData(data);
+        renderCardFromData(data);
+        closeModal('archiveModal');
+        showToast('تم تحميل بطاقة: ' + (data.driverNameAr || 'السائق'));
+    }
+
+    function deleteFromArchive(index) {
+        const list = getArchiveList();
+        list.splice(index, 1);
+        localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
+        updateArchiveBadge();
+        renderArchiveList();
+    }
+
+    // ضبط عنوان الصفحة باسم السائق قبل الطباعة مباشرة ليُحفظ ملف PDF باسمه
+    function printWithDriverName() {
+        updateDocumentTitle();
+        window.print();
+    }
+
+    window.addEventListener('beforeprint', updateDocumentTitle);
+    window.addEventListener('DOMContentLoaded', () => {
+        updateArchiveBadge();
+        updateDocumentTitle();
+    });
+</script>
+
+</body>
+</html>
